@@ -25,6 +25,20 @@ else
   echo "timedatectl not available; skipping timezone set"
 fi
 
+echo "-> Ensuring Traefik required files exist"
+
+# ACME file must exist for Let's Encrypt
+ACME_FILE="$ROOT_DIR/configs/acme.json"
+touch "$ACME_FILE"
+chmod 600 "$ACME_FILE"
+
+# Traefik config must exist
+TRAefIK_FILE="$ROOT_DIR/configs/traefik.yml"
+if [ ! -f "$TRAefIK_FILE" ]; then
+    echo "[ERROR] traefik.yml missing in configs/"
+    exit 1
+fi
+
 echo "-> Installing Docker and Docker Compose"
 "$ROOT_DIR"/scripts/install_docker.sh
 

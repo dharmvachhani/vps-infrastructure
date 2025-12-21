@@ -42,6 +42,10 @@ else
 fi
 
 echo "[deploy_stack] Bringing up all services defined in $COMPOSE_FILE"
-docker compose -f "$COMPOSE_FILE" up -d --remove-orphans
+# Docker Compose paths MUST be relative to the compose file
+cd "$ROOT_DIR/configs"
+
+echo "[deploy_stack] Bringing up all services"
+docker compose up -d --remove-orphans
 
 echo "[deploy_stack] All services started (Traefik, Portainer, etc.)"
