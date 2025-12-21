@@ -32,7 +32,7 @@ else
   ufw allow 443 comment "https"
   ufw allow 8080 comment "traefik"
   ufw allow 9000 comment "portainer"
-  ufw allow 19999 comment "netdata"
+    # netdata removed; do not open 19999 by default
 fi
 
 echo "[configure_firewall] Enabling UFW (force)"

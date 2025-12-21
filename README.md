@@ -5,8 +5,8 @@ Clone this repository on a fresh Debian/Ubuntu VPS and run `sudo ./setup.sh`.
 Overview:
 
 - Installs Docker + Docker Compose
-- Configures UFW firewall
-- Deploys Traefik (reverse proxy + auto HTTPS), Portainer, and Netdata via Docker Compose
+  -- Configures UFW firewall
+  -- Deploys Traefik (reverse proxy + auto HTTPS) and Portainer via Docker Compose
 
 Quickstart:
 
@@ -32,7 +32,6 @@ After completion:
 
 - Traefik dashboard: http://<VPS_IP>:8080
 - Portainer: http://<VPS_IP>:9000
-- Netdata: http://<VPS_IP>:19999
 
 Files of interest:
 

@@ -44,4 +44,4 @@ fi
 echo "[deploy_stack] Bringing up all services defined in $COMPOSE_FILE"
 docker compose -f "$COMPOSE_FILE" up -d --remove-orphans
 
-echo "[deploy_stack] All services started (Traefik, Portainer, Netdata, etc.)"
+echo "[deploy_stack] All services started (Traefik, Portainer, etc.)"

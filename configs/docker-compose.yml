@@ -25,28 +25,9 @@ services:
     networks:
       - vps-net
 
-  netdata:
-    image: netdata/netdata:latest
-    restart: unless-stopped
-    ports:
-      - "19999:19999"
-    cap_add:
-      - SYS_PTRACE
-    volumes:
-      - netdata_config:/etc/netdata
-      - netdata_cache:/var/cache/netdata
-      - /etc/passwd:/host/etc/passwd:ro
-      - /etc/group:/host/etc/group:ro
-      - /proc:/host/proc:ro
-      - /sys:/host/sys:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    networks:
-      - vps-net
-
 volumes:
   portainer_data:
-  netdata_config:
-  netdata_cache:
+  
 
 
 networks:

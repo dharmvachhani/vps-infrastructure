@@ -21,7 +21,8 @@ serve static files, run React/Node apps, or expose stage apps without DNS.
 
 ## Prerequisites (on VPS)
 
-- Ubuntu/Debian recommended. Run the repo `setup.sh` to install Docker, UFW, Traefik, Portainer, Netdata.
+-- Ubuntu/Debian recommended. Run the repo `setup.sh` to install Docker, UFW, Traefik, and Portainer.
+
 - Ensure `docker` and `docker compose` are available and `vps-net` Docker network exists (setup script handles network creation if needed).
 
 Create network (if needed):
@@ -82,7 +83,7 @@ frontend:
     - "traefik.http.routers.frontend.tls=true"
     - "traefik.http.routers.frontend.tls.certresolver=myresolver"
     - "traefik.http.services.frontend.loadbalancer.server.port=80"
-```     
+```
 
 Node backend example (listens on 3000 inside container):
 
