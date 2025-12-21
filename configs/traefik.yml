@@ -18,7 +18,6 @@ providers:
 
 api:
   dashboard: true
-  insecure: true
 
 certificatesResolvers:
   myresolver:
