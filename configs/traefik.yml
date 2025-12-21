@@ -8,7 +8,7 @@ entryPoints:
   websecure:
     address: ":443"
   traefik:
-    address: ":8081"
+    address: ":8080"
 
 providers:
   docker:

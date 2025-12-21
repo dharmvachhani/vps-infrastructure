@@ -6,18 +6,16 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "8081:8081"
+      - "127.0.0.1:8080:8080"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./traefik.yml:/etc/traefik/traefik.yml:ro
       - ./acme.json:/acme.json
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.traefik.rule=PathPrefix(`/`)"
+      - "traefik.http.routers.traefik.rule=PathPrefix(`/dashboard`) || PathPrefix(`/api`)"
       - "traefik.http.routers.traefik.entrypoints=traefik"
       - "traefik.http.routers.traefik.service=api@internal"
-      - "traefik.http.middlewares.traefik-auth.basicauth.users=admin:$$apr1$$dc8wM54q$$Jc01QM/mjcbWwcdyo375d"
-      - "traefik.http.routers.traefik.middlewares=traefik-auth"
     networks:
       - vps-net
 
