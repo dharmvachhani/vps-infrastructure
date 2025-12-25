@@ -33,8 +33,6 @@ services:
 volumes:
   portainer_data:
   
-
-
 networks:
   vps-net:
-    driver: bridge
+    external: true
