@@ -68,8 +68,3 @@ echo "-> Deploying all services via single docker compose run"
 "$ROOT_DIR"/scripts/deploy_stack.sh
 
 echo "== VPS Setup: Completed =="
-echo "Traefik dashboard: http://<VPS_IP>:8080"
-echo "Portainer: http://<VPS_IP>:9000"
-# Netdata removed from stack
-
-echo "Tip: Traefik runs without a server-level ACME resolver. Configure TLS per-application via Docker labels or add an ACME resolver to configs/traefik.yml before running if desired."

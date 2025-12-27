@@ -1,2 +1,5 @@
 .env
-apps/
+*
+!server-config/**
+!services/**
+!apps/example/**
