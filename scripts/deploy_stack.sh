@@ -33,12 +33,12 @@ if [ ! -f "$ACME_FILE" ]; then
 fi
 chmod 600 "$ACME_FILE" || true
 
-echo "[deploy_stack] Ensuring Docker network 'vps-net' exists"
-if ! docker network inspect vps-net >/dev/null 2>&1; then
-	echo "[deploy_stack] Creating network vps-net"
-	docker network create vps-net
+echo "[deploy_stack] Ensuring Docker network 'server-net' exists"
+if ! docker network inspect server-net >/dev/null 2>&1; then
+	echo "[deploy_stack] Creating network server-net"
+	docker network create server-net
 else
-	echo "[deploy_stack] Network vps-net already exists"
+	echo "[deploy_stack] Network server-net already exists"
 fi
 
 echo "[deploy_stack] Bringing up all services defined in $COMPOSE_FILE"

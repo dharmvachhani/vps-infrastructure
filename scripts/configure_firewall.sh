@@ -25,14 +25,6 @@ if [ -f "$UFW_CONF" ]; then
     echo "[configure_firewall] Allowing port $port"
     ufw allow "$port" comment "vps-setup"
   done < "$UFW_CONF"
-else
-  echo "[configure_firewall] No configs/ufw.conf found; applying default rules"
-  ufw allow 22 comment "ssh"
-  ufw allow 80 comment "http"
-  ufw allow 443 comment "https"
-  ufw allow 8080 comment "traefik"
-  ufw allow 9000 comment "portainer"
-    # netdata removed; do not open 19999 by default
 fi
 
 echo "[configure_firewall] Enabling UFW (force)"

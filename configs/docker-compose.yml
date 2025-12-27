@@ -1,12 +1,13 @@
 services:
   traefik:
     image: traefik:latest
+    container_name: traefik
     restart: unless-stopped
     command: --log.level=INFO
     ports:
       - "80:80"
       - "443:443"
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8080:8081"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./traefik.yml:/etc/traefik/traefik.yml:ro
@@ -17,10 +18,11 @@ services:
       - "traefik.http.routers.traefik.entrypoints=traefik"
       - "traefik.http.routers.traefik.service=api@internal"
     networks:
-      - vps-net
+      - server-net
 
   portainer:
     image: portainer/portainer-ce:latest
+    container_name: portainer
     restart: unless-stopped
     ports:
       - "9000:9000"
@@ -28,11 +30,11 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - portainer_data:/data
     networks:
-      - vps-net
+      - server-net
 
 volumes:
   portainer_data:
   
 networks:
-  vps-net:
+  server-net:
     external: true
