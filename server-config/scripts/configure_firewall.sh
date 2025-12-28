@@ -14,8 +14,8 @@ echo "[configure_firewall] Setting UFW defaults"
 ufw default deny incoming || true
 ufw default allow outgoing || true
 
-# Read allowed ports from configs/ufw.conf if present
-UFW_CONF="$ROOT_DIR/configs/ufw.conf"
+# Read allowed ports from ufw.conf if present
+UFW_CONF="$ROOT_DIR/ufw.conf"
 if [ -f "$UFW_CONF" ]; then
   echo "[configure_firewall] Reading allowed ports from $UFW_CONF"
   while read -r line; do

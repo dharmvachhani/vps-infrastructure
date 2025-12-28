@@ -28,14 +28,14 @@ fi
 echo "-> Ensuring Traefik required files exist"
 
 # ACME file must exist for Let's Encrypt
-ACME_FILE="$ROOT_DIR/configs/acme.json"
+ACME_FILE="$ROOT_DIR/acme.json"
 touch "$ACME_FILE"
 chmod 600 "$ACME_FILE"
 
 # Traefik config must exist
-TRAefIK_FILE="$ROOT_DIR/configs/traefik.yml"
+TRAefIK_FILE="$ROOT_DIR/traefik.yml"
 if [ ! -f "$TRAefIK_FILE" ]; then
-    echo "[ERROR] traefik.yml missing in configs/"
+    echo "[ERROR] traefik.yml missing"
     exit 1
 fi
 

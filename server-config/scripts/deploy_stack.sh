@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-COMPOSE_FILE="$ROOT_DIR/configs/docker-compose.yml"
-TEMPLATE="$ROOT_DIR/configs/traefik.yml.template"
-GENERATED="$ROOT_DIR/configs/traefik.yml"
-ACME_FILE="$ROOT_DIR/configs/acme.json"
+COMPOSE_FILE="$ROOT_DIR/docker-compose.yml"
+TEMPLATE="$ROOT_DIR/traefik.yml.template"
+GENERATED="$ROOT_DIR/traefik.yml"
+ACME_FILE="$ROOT_DIR/acme.json"
 
 echo "[deploy_stack] Rendering Traefik template if present"
 if [ -f "$TEMPLATE" ]; then
 	# Load optional env file
-	if [ -f "$ROOT_DIR/configs/.env" ]; then
-		echo "[deploy_stack] Loading configs/.env"
+	if [ -f "$ROOT_DIR/.env" ]; then
+		echo "[deploy_stack] Loading .env"
 		set -a
 		# shellcheck disable=SC1090
-		. "$ROOT_DIR/configs/.env"
+		. "$ROOT_DIR/.env"
 		set +a
 	fi
 	# Use envsubst to replace ${LETSENCRYPT_EMAIL} placeholder
@@ -43,7 +43,7 @@ fi
 
 echo "[deploy_stack] Bringing up all services defined in $COMPOSE_FILE"
 # Docker Compose paths MUST be relative to the compose file
-cd "$ROOT_DIR/configs"
+cd "$ROOT_DIR"
 
 echo "[deploy_stack] Bringing up all services"
 docker compose up -d --remove-orphans
