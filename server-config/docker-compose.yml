@@ -47,7 +47,7 @@ services:
       - newrelic-infra:/etc/newrelic-infra
     environment:
       - NRIA_LICENSE_KEY=${NEW_RELIC_LICENSE_KEY}
-      - NRIA_DISPLAY_NAME=vps-prod
+      - NRIA_DISPLAY_NAME=server
       - NRIA_ENABLE_PROCESS_METRICS=true
       - NRIA_ENABLE_CONTAINER_METRICS=true
       - NRIA_LOG_LEVEL=info
@@ -56,6 +56,7 @@ services:
 
 volumes:
   portainer_data:
+  newrelic-infra:
   
 networks:
   server-net:
