@@ -1,0 +1,21 @@
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:latest
+    container_name: uptime-kuma-fb
+    restart: unless-stopped
+    volumes:
+      - /uptime-kuma-data:/app/data # Configuring persistent storage
+    environment:
+      - TZ=UTC # Set the timezone (change to your preferred local timezone so monitoring times are the same)
+      - UMASK=0022 # Set your file permissions manually
+    networks:
+      - server-net # add your own custom network config
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.uptime-kuma-fb.rule=Host(`status.formboost.app`)"
+      - "traefik.http.routers.uptime-kuma-fb.entrypoints=websecure"
+      - "traefik.http.routers.uptime-kuma-fb.tls=true"
+      - "traefik.http.services.uptime-kuma-fb.loadbalancer.server.port=3001"
+networks:
+  server-net:
+    external: true

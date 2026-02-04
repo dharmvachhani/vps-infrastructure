@@ -1,0 +1,132 @@
+{
+  "vhosts": [{ "name": "/" }],
+
+  "exchanges": [
+    {
+      "name": "ingress.events",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false
+    },
+    {
+      "name": "integration.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false
+    },
+    {
+      "name": "dlx.events",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false
+    }
+  ],
+
+  "queues": [
+    {
+      "name": "ingress.formsubmission.queue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "dlx.events",
+        "x-dead-letter-routing-key": "ingress.formsubmission.dlq"
+      }
+    },
+    {
+      "name": "ingress.formsubmission.queue.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false
+    },
+    {
+      "name": "integration.email.queue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "dlx.events",
+        "x-dead-letter-routing-key": "integration.email.dlq"
+      }
+    },
+    {
+      "name": "integration.email.queue.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false
+    },
+    {
+      "name": "integration.discord.queue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "dlx.events",
+        "x-dead-letter-routing-key": "integration.discord.dlq"
+      }
+    },
+    {
+      "name": "integration.discord.queue.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false
+    }
+  ],
+
+  "bindings": [
+    {
+      "source": "ingress.events",
+      "vhost": "/",
+      "destination": "ingress.formsubmission.queue",
+      "destination_type": "queue",
+      "routing_key": "ingress.formsubmission",
+      "arguments": {}
+    },
+    {
+      "source": "dlx.events",
+      "vhost": "/",
+      "destination": "ingress.formsubmission.queue.dlq",
+      "destination_type": "queue",
+      "routing_key": "ingress.formsubmission.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "integration.events",
+      "vhost": "/",
+      "destination": "integration.email.queue",
+      "destination_type": "queue",
+      "routing_key": "integration.email",
+      "arguments": {}
+    },
+    {
+      "source": "dlx.events",
+      "vhost": "/",
+      "destination": "integration.email.queue.dlq",
+      "destination_type": "queue",
+      "routing_key": "integration.email.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "integration.events",
+      "vhost": "/",
+      "destination": "integration.discord.queue",
+      "destination_type": "queue",
+      "routing_key": "integration.discord",
+      "arguments": {}
+    },
+    {
+      "source": "dlx.events",
+      "vhost": "/",
+      "destination": "integration.discord.queue.dlq",
+      "destination_type": "queue",
+      "routing_key": "integration.discord.dlq",
+      "arguments": {}
+    }
+  ]
+}

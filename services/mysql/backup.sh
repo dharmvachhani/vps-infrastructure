@@ -17,7 +17,7 @@ BACKUP_FILE="$BACKUP_DIR/mysql_backup_$DATE.sql"
 
 # Run mysqldump inside container
 echo "Starting backup from container $MYSQL_CONTAINER..."
-docker exec $MYSQL_CONTAINER sh -c "exec mysqldump --all-databases -uroot -p'super_secure_root_password'" > "$BACKUP_FILE"
+docker exec $MYSQL_CONTAINER sh -c "exec mysqldump --all-databases -uroot -p'nUv!88vbbnE2@CvTDJbWmtAD'" > "$BACKUP_FILE"
 
 if [ $? -eq 0 ]; then
   echo "Backup completed successfully: $BACKUP_FILE"

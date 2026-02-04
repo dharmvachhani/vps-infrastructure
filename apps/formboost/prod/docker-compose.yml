@@ -1,0 +1,64 @@
+services:
+  core-backend:
+    image: ghcr.io/formboost/core-backend:latest
+    container_name: ${COMPOSE_PROJECT_NAME}-core-backend
+    env_file:
+      - .env.core-backend
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.${ENV_NAME}-core-backend.rule=Host(`service.formboost.app`)"
+      - "traefik.http.routers.${ENV_NAME}-core-backend.entrypoints=websecure"
+      - "traefik.http.routers.${ENV_NAME}-core-backend.tls=true"
+      - "traefik.http.services.${ENV_NAME}-core-backend.loadbalancer.server.port=3000"
+    networks:
+      - server-net
+
+  app-dashboard:
+    image: ghcr.io/formboost/app-dashboard:latest
+    container_name: ${COMPOSE_PROJECT_NAME}-app-dashboard
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.${ENV_NAME}-app-dashboard.rule=Host(`dashboard.formboost.app`)"
+      - "traefik.http.routers.${ENV_NAME}-app-dashboard.entrypoints=websecure"
+      - "traefik.http.routers.${ENV_NAME}-app-dashboard.tls=true"
+      - "traefik.http.services.${ENV_NAME}-app-dashboard.loadbalancer.server.port=80"
+    networks:
+      - server-net
+
+  admin-dashboard:
+    image: ghcr.io/formboost/admin-dashboard:latest
+    container_name: ${COMPOSE_PROJECT_NAME}-admin-dashboard
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.${ENV_NAME}-admin-dashboard.rule=Host(`admin.formboost.app`)"
+      - "traefik.http.routers.${ENV_NAME}-admin-dashboard.entrypoints=websecure"
+      - "traefik.http.routers.${ENV_NAME}-admin-dashboard.tls=true"
+      - "traefik.http.services.${ENV_NAME}-admin-dashboard.loadbalancer.server.port=80"
+    networks:
+      - server-net
+
+  website:
+    image: ghcr.io/formboost/website:latest
+    container_name: ${COMPOSE_PROJECT_NAME}-website
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.${ENV_NAME}-website.rule=Host(`formboost.app`)"
+      - "traefik.http.routers.${ENV_NAME}-website.entrypoints=websecure"
+      - "traefik.http.routers.${ENV_NAME}-website.tls=true"
+      - "traefik.http.services.${ENV_NAME}-website.loadbalancer.server.port=80"
+    networks:
+      - server-net
+
+networks:
+  server-net:
+    external: true

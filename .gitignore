@@ -1,7 +1,0 @@
-*
-!server-config/
-!server-config/**
-!services/**
-!apps/example/**
-.env
-**/.env
