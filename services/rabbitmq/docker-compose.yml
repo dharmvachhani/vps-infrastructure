@@ -1,5 +1,3 @@
-version: '3.9'
-
 services:
   rabbitmq:
     image: rabbitmq:3.13-management
@@ -9,22 +7,28 @@ services:
     ports:
       - "127.0.0.1:15673:15672"
     environment:
-      # Load definitions on boot
       RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: >
         -rabbitmq_management load_definitions "/etc/rabbitmq/definitions.json"
-
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
       - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
       - ./definitions.json:/etc/rabbitmq/definitions.json:ro
-
     networks:
-      - server-net
+      - backend-net
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   rabbitmq_data:
 
-
 networks:
-  server-net:
+  backend-net:
     external: true

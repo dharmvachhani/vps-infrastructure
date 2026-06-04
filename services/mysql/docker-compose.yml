@@ -3,26 +3,30 @@ services:
     image: mysql:8.0
     container_name: mysql
     restart: unless-stopped
-
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-
     volumes:
       - mysql_data:/var/lib/mysql
-
     networks:
-      - server-net
-
+      - backend-net
+    security_opt:
+      - "no-new-privileges:true"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 768M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     command: >
       --default-authentication-plugin=mysql_native_password
-      --bind-address=0.0.0.0
-
-    ports:
-      - "3306:3306"
 
 volumes:
   mysql_data:
 
 networks:
-  server-net:
+  backend-net:
     external: true
