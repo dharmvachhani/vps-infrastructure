@@ -5,14 +5,31 @@ services:
     env_file:
       - .env.core-backend
     restart: unless-stopped
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.${ENV_NAME}-core-backend.rule=Host(`service-${ENV_NAME}.formboost.app`)"
       - "traefik.http.routers.${ENV_NAME}-core-backend.entrypoints=websecure"
       - "traefik.http.routers.${ENV_NAME}-core-backend.tls=true"
+      - "traefik.http.routers.${ENV_NAME}-core-backend.tls.certresolver=myresolver"
+      - "traefik.http.routers.${ENV_NAME}-core-backend.middlewares=secure-headers@docker,api-rate-limit@docker"
       - "traefik.http.services.${ENV_NAME}-core-backend.loadbalancer.server.port=3000"
     networks:
       - server-net
+      - backend-net
 
   app-dashboard:
     image: ghcr.io/formboost/app-dashboard:${ENV_NAME}
@@ -20,11 +37,27 @@ services:
     restart: unless-stopped
     ports:
       - "4001:80"
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.${ENV_NAME}-app-dashboard.rule=Host(`dashboard-${ENV_NAME}.formboost.app`)"
       - "traefik.http.routers.${ENV_NAME}-app-dashboard.entrypoints=websecure"
       - "traefik.http.routers.${ENV_NAME}-app-dashboard.tls=true"
+      - "traefik.http.routers.${ENV_NAME}-app-dashboard.tls.certresolver=myresolver"
+      - "traefik.http.routers.${ENV_NAME}-app-dashboard.middlewares=secure-headers@docker"
       - "traefik.http.services.${ENV_NAME}-app-dashboard.loadbalancer.server.port=80"
     networks:
       - server-net
@@ -35,11 +68,27 @@ services:
     restart: unless-stopped
     ports:
       - "4002:80"
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.${ENV_NAME}-admin-dashboard.rule=Host(`admin-${ENV_NAME}.formboost.app`)"
       - "traefik.http.routers.${ENV_NAME}-admin-dashboard.entrypoints=websecure"
       - "traefik.http.routers.${ENV_NAME}-admin-dashboard.tls=true"
+      - "traefik.http.routers.${ENV_NAME}-admin-dashboard.tls.certresolver=myresolver"
+      - "traefik.http.routers.${ENV_NAME}-admin-dashboard.middlewares=secure-headers@docker,admin-auth@docker"
       - "traefik.http.services.${ENV_NAME}-admin-dashboard.loadbalancer.server.port=80"
     networks:
       - server-net
@@ -48,17 +97,33 @@ services:
     image: ghcr.io/formboost/website:${ENV_NAME}
     container_name: ${COMPOSE_PROJECT_NAME}-website
     restart: unless-stopped
-    environment:
-      - NODE_ENV=development
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.${ENV_NAME}-website.rule=Host(`${ENV_NAME}.formboost.app`)"
       - "traefik.http.routers.${ENV_NAME}-website.entrypoints=websecure"
       - "traefik.http.routers.${ENV_NAME}-website.tls=true"
+      - "traefik.http.routers.${ENV_NAME}-website.tls.certresolver=myresolver"
+      - "traefik.http.routers.${ENV_NAME}-website.middlewares=secure-headers@docker"
       - "traefik.http.services.${ENV_NAME}-website.loadbalancer.server.port=80"
     networks:
       - server-net
 
 networks:
   server-net:
+    external: true
+  backend-net:
     external: true

@@ -1,6 +1,6 @@
 services:
   traefik:
-    image: traefik:latest
+    image: traefik:v3.3
     container_name: traefik
     restart: unless-stopped
     command: --log.level=INFO
@@ -12,26 +12,74 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./traefik.yml:/etc/traefik/traefik.yml:ro
       - ./acme.json:/acme.json
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     labels:
       - "traefik.enable=true"
+      # Dashboard router with BasicAuth
       - "traefik.http.routers.traefik.rule=PathPrefix(`/dashboard`) || PathPrefix(`/api`)"
       - "traefik.http.routers.traefik.entrypoints=traefik"
       - "traefik.http.routers.traefik.service=api@internal"
+      - "traefik.http.routers.traefik.middlewares=traefik-auth@docker"
+      # BasicAuth for dashboard — hash stored in .env as TRAEFIK_DASHBOARD_USERS
+      - "traefik.http.middlewares.traefik-auth.basicauth.users=${TRAEFIK_DASHBOARD_USERS}"
+      # BasicAuth gate for admin panel — hash stored in .env as TRAEFIK_ADMIN_USERS
+      - "traefik.http.middlewares.admin-auth.basicauth.users=${TRAEFIK_ADMIN_USERS}"
+      # Reusable security headers middleware (referenced by prod services as secure-headers@docker)
+      - "traefik.http.middlewares.secure-headers.headers.stsSeconds=31536000"
+      - "traefik.http.middlewares.secure-headers.headers.stsIncludeSubdomains=true"
+      - "traefik.http.middlewares.secure-headers.headers.stsPreload=true"
+      - "traefik.http.middlewares.secure-headers.headers.forceSTSHeader=true"
+      - "traefik.http.middlewares.secure-headers.headers.customFrameOptionsValue=SAMEORIGIN"
+      - "traefik.http.middlewares.secure-headers.headers.contentTypeNosniff=true"
+      - "traefik.http.middlewares.secure-headers.headers.browserXSSFilter=true"
+      - "traefik.http.middlewares.secure-headers.headers.referrerPolicy=strict-origin-when-cross-origin"
+      - "traefik.http.middlewares.secure-headers.headers.customResponseHeaders.Permissions-Policy=camera=(), microphone=(), geolocation=()"
+      # Reusable API rate limit middleware (referenced by core-backend as api-rate-limit@docker)
+      - "traefik.http.middlewares.api-rate-limit.ratelimit.average=100"
+      - "traefik.http.middlewares.api-rate-limit.ratelimit.period=1s"
+      - "traefik.http.middlewares.api-rate-limit.ratelimit.burst=200"
     networks:
       - server-net
 
   portainer:
-    image: portainer/portainer-ce:latest
+    image: portainer/portainer-ce:2.21.5
     container_name: portainer
     restart: unless-stopped
     ports:
-      - "9000:9000"
+      - "127.0.0.1:9000:9000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - portainer_data:/data
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - server-net
-      
+
   newrelic-infra:
     image: newrelic/infrastructure:latest
     container_name: newrelic-infra
@@ -40,6 +88,16 @@ services:
     pid: host
     cap_add:
       - SYS_PTRACE
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     volumes:
       - /:/host:ro
       - /var/run/docker.sock:/var/run/docker.sock
@@ -57,7 +115,7 @@ services:
 volumes:
   portainer_data:
   newrelic-infra:
-  
+
 networks:
   server-net:
     external: true

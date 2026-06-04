@@ -1,4 +1,7 @@
+.env
+.env.*
+!.env.example
 backups/*
 apps/formboost/filebrowser/data/*
 apps/formboost/n8n/n8n_data/*
-.env
+docs/*

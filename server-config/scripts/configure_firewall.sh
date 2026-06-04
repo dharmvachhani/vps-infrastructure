@@ -27,6 +27,23 @@ if [ -f "$UFW_CONF" ]; then
   done < "$UFW_CONF"
 fi
 
+# Restrict port 443 to Cloudflare IP ranges only
+# Port 80 remains open to all (required for Let's Encrypt HTTP challenge)
+CF_CONF="$ROOT_DIR/cloudflare-ips.conf"
+if [ -f "$CF_CONF" ]; then
+  echo "[configure_firewall] Restricting port 443 to Cloudflare IPs from $CF_CONF"
+  while read -r line; do
+    ip="$(echo "$line" | awk '{print $1}')"
+    # skip empty and comment lines
+    [[ -z "$ip" || "$ip" =~ ^# ]] && continue
+    echo "[configure_firewall] Allowing 443 from $ip"
+    ufw allow from "$ip" to any port 443 proto tcp comment "cloudflare"
+  done < "$CF_CONF"
+else
+  echo "[configure_firewall] WARNING: cloudflare-ips.conf not found — port 443 remains open to all"
+  ufw allow 443 comment "vps-setup"
+fi
+
 echo "[configure_firewall] Enabling UFW (force)"
 ufw --force enable
 echo "[configure_firewall] Status:"

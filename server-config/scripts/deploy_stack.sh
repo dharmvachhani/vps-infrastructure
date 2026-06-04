@@ -41,6 +41,14 @@ else
 	echo "[deploy_stack] Network server-net already exists"
 fi
 
+echo "[deploy_stack] Ensuring Docker network 'backend-net' exists"
+if ! docker network inspect backend-net >/dev/null 2>&1; then
+	echo "[deploy_stack] Creating network backend-net"
+	docker network create backend-net
+else
+	echo "[deploy_stack] Network backend-net already exists"
+fi
+
 echo "[deploy_stack] Bringing up all services defined in $COMPOSE_FILE"
 # Docker Compose paths MUST be relative to the compose file
 cd "$ROOT_DIR"
