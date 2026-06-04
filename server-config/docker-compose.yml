@@ -1,6 +1,6 @@
 services:
   traefik:
-    image: traefik:v3.3
+    image: traefik:v2.11
     container_name: traefik
     restart: unless-stopped
     command: --log.level=INFO
@@ -67,8 +67,6 @@ services:
       - portainer_data:/data
     security_opt:
       - "no-new-privileges:true"
-    cap_drop:
-      - ALL
     deploy:
       resources:
         limits:

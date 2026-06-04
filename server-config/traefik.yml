@@ -30,7 +30,7 @@ api:
 certificatesResolvers:
   myresolver:
     acme:
-      email: "${LETSENCRYPT_EMAIL:-}"
+      email: "dharmpatel1105@gmail.com"
       storage: "/acme.json"
       httpChallenge:
         entryPoint: web
