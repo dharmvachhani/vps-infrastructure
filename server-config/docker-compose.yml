@@ -52,7 +52,7 @@ services:
       - server-net
 
   portainer:
-    image: portainer/portainer-ce:2.21.5
+    image: portainer/portainer-ce:latest
     container_name: portainer
     restart: unless-stopped
     ports:
@@ -60,6 +60,8 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - portainer_data:/data
+    group_add:
+      - "${DOCKER_GID:-988}"
     security_opt:
       - "no-new-privileges:true"
     deploy:
