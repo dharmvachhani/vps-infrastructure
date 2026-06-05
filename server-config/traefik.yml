@@ -23,6 +23,7 @@ providers:
     endpoint: "unix:///var/run/docker.sock"
     watch: true
     exposedByDefault: false
+    network: server-net
 
 api:
   dashboard: true

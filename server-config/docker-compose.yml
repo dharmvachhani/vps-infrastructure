@@ -34,11 +34,6 @@ services:
       - "traefik.http.routers.traefik.rule=PathPrefix(`/dashboard`) || PathPrefix(`/api`)"
       - "traefik.http.routers.traefik.entrypoints=traefik"
       - "traefik.http.routers.traefik.service=api@internal"
-      - "traefik.http.routers.traefik.middlewares=traefik-auth@docker"
-      # BasicAuth for dashboard — hash stored in .env as TRAEFIK_DASHBOARD_USERS
-      - "traefik.http.middlewares.traefik-auth.basicauth.users=${TRAEFIK_DASHBOARD_USERS}"
-      # BasicAuth gate for admin panel — hash stored in .env as TRAEFIK_ADMIN_USERS
-      - "traefik.http.middlewares.admin-auth.basicauth.users=${TRAEFIK_ADMIN_USERS}"
       # Reusable security headers middleware (referenced by prod services as secure-headers@docker)
       - "traefik.http.middlewares.secure-headers.headers.stsSeconds=31536000"
       - "traefik.http.middlewares.secure-headers.headers.stsIncludeSubdomains=true"
