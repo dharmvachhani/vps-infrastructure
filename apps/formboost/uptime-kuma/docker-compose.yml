@@ -3,6 +3,12 @@ services:
     image: louislam/uptime-kuma:latest
     container_name: uptime-kuma-fb
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3001 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     volumes:
       - /uptime-kuma-data:/app/data # Configuring persistent storage
     environment:

@@ -5,6 +5,12 @@ services:
     env_file:
       - .env.core-backend
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
     security_opt:
       - "no-new-privileges:true"
     cap_drop:
@@ -35,6 +41,12 @@ services:
     image: ghcr.io/formboost/app-dashboard:${ENV_NAME}
     container_name: ${COMPOSE_PROJECT_NAME}-app-dashboard
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     security_opt:
       - "no-new-privileges:true"
     deploy:
@@ -62,6 +74,12 @@ services:
     image: ghcr.io/formboost/admin-dashboard:${ENV_NAME}
     container_name: ${COMPOSE_PROJECT_NAME}-admin-dashboard
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     security_opt:
       - "no-new-privileges:true"
     deploy:
@@ -89,6 +107,12 @@ services:
     image: ghcr.io/formboost/website:${ENV_NAME}
     container_name: ${COMPOSE_PROJECT_NAME}-website
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     security_opt:
       - "no-new-privileges:true"
     deploy:

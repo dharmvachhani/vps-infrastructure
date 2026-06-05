@@ -20,58 +20,6 @@ echo "   Formboost VPS Security Hardening — Apply Script"
 echo "======================================================"
 echo ""
 
-# ── Pre-flight checks ─────────────────────────────────────
-info "Running pre-flight checks..."
-
-if [ "$EUID" -ne 0 ]; then
-  error "Please run as root or with sudo: sudo bash apply-security.sh"
-fi
-
-if ! command -v docker >/dev/null 2>&1; then
-  error "Docker not found. Is Docker installed?"
-fi
-
-if ! docker info >/dev/null 2>&1; then
-  error "Docker daemon is not running. Start it with: systemctl start docker"
-fi
-
-# Check TRAEFIK_DASHBOARD_USERS is set in server-config/.env
-ENV_FILE="$ROOT_DIR/server-config/.env"
-if [ ! -f "$ENV_FILE" ]; then
-  error "server-config/.env not found. Copy server-config/.env.example and fill in values."
-fi
-
-DASHBOARD_USERS="$(grep -E '^TRAEFIK_DASHBOARD_USERS=' "$ENV_FILE" | cut -d= -f2- | tr -d '[:space:]')"
-if [ -z "$DASHBOARD_USERS" ]; then
-  echo ""
-  warn "TRAEFIK_DASHBOARD_USERS is not set in server-config/.env"
-  echo ""
-  echo "  Generate a bcrypt hash with:"
-  echo "    sudo apt-get install -y apache2-utils"
-  echo "    htpasswd -nbB admin 'your-secure-password'"
-  echo ""
-  echo "  Then add to server-config/.env:"
-  echo "    TRAEFIK_DASHBOARD_USERS=admin:\$2y\$05\$..."
-  echo ""
-  error "Set TRAEFIK_DASHBOARD_USERS before running this script."
-fi
-
-ADMIN_USERS="$(grep -E '^TRAEFIK_ADMIN_USERS=' "$ENV_FILE" | cut -d= -f2- | tr -d '[:space:]')"
-if [ -z "$ADMIN_USERS" ]; then
-  echo ""
-  warn "TRAEFIK_ADMIN_USERS is not set in server-config/.env"
-  echo ""
-  echo "  Generate a bcrypt hash with:"
-  echo "    htpasswd -nbB admin 'your-admin-password'"
-  echo ""
-  echo "  Then add to server-config/.env:"
-  echo "    TRAEFIK_ADMIN_USERS=admin:\$2y\$05\$..."
-  echo ""
-  error "Set TRAEFIK_ADMIN_USERS before running this script."
-fi
-
-info "Pre-flight checks passed."
-echo ""
 
 # ── Ensure Docker networks exist ───────────────────────────
 info "Ensuring Docker networks exist..."

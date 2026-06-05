@@ -28,6 +28,8 @@ providers:
 api:
   dashboard: true
 
+ping: {}
+
 certificatesResolvers:
   myresolver:
     acme:
