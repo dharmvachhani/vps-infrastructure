@@ -2,7 +2,7 @@
 set -euo pipefail
 
 TRAEFIK_API="${TRAEFIK_API:-http://localhost:8080}"
-CYAN='\033[0;36m'; BOLD='\033[1m'; NC='\033[0m'
+RED='\033[0;31m'; YELLOW='\033[0;33m'; GREEN='\033[0;32m'; CYAN='\033[0;36m'; BOLD='\033[1m'; NC='\033[0m'
 
 usage() {
   cat <<EOF

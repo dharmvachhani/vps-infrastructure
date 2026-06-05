@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+RED='\033[0;31m'; YELLOW='\033[0;33m'; GREEN='\033[0;32m'; CYAN='\033[0;36m'; BOLD='\033[1m'; NC='\033[0m'
+
 # Infra containers have no env prefix (mysql, rabbitmq, traefik, etc.)
 INFRA_SERVICES="traefik mysql rabbitmq n8n uptime-kuma filebrowser portainer"
 
@@ -54,12 +56,12 @@ else
 fi
 
 if ! docker inspect "$CONTAINER" >/dev/null 2>&1; then
-  echo "Container '$CONTAINER' not found."
+  echo -e "${RED}Container '$CONTAINER' not found.${NC}"
   echo
-  echo "Running containers:"
+  echo -e "${CYAN}Running containers:${NC}"
   docker ps --format '  {{.Names}}'
   exit 1
 fi
 
-echo "=== Logs: $CONTAINER (tail=$TAIL) ==="
+echo -e "${CYAN}${BOLD}=== Logs: $CONTAINER (tail=$TAIL) ===${NC}"
 docker logs "${FOLLOW_FLAGS[@]}" --tail "$TAIL" "$CONTAINER"

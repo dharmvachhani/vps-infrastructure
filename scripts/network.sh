@@ -78,10 +78,11 @@ else:
         && echo -e "${GREEN}REACHABLE${NC}" \
         || echo -e "${RED}UNREACHABLE${NC}"
     elif docker exec "$FROM" sh -c 'command -v nc >/dev/null 2>&1'; then
-      echo "Method: nc port scan (port 80)"
+      echo -e "${YELLOW}Note: ping unavailable — probing TCP port 80 only. Result may be false-negative for non-HTTP services (MySQL 3306, RabbitMQ 5672, etc.)${NC}"
+      echo "Method: nc TCP port 80"
       docker exec "$FROM" nc -z -w3 "$TO" 80 \
-        && echo -e "${GREEN}PORT 80 OPEN${NC}" \
-        || echo -e "${RED}UNREACHABLE on port 80${NC}"
+        && echo -e "${GREEN}PORT 80 OPEN (DNS resolves and TCP connects)${NC}" \
+        || echo -e "${YELLOW}PORT 80 CLOSED or UNREACHABLE (try ping manually for ICMP check)${NC}"
     else
       echo -e "${YELLOW}No ping or nc available in '$FROM' — cannot test${NC}"
       exit 1
