@@ -33,12 +33,12 @@ is_infra() {
 
 SERVICE="$1"; shift
 ENV="prod"
-FOLLOW_FLAG=""
+FOLLOW_FLAGS=()
 TAIL="100"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    -f|--follow)  FOLLOW_FLAG="--follow" ;;
+    -f|--follow)  FOLLOW_FLAGS+=("--follow") ;;
     -n|--tail)    TAIL="${2:?'--tail requires a number'}"; shift ;;
     prod|dev|stage) ENV="$1" ;;
     --help|-h)    usage ;;
@@ -62,5 +62,4 @@ if ! docker inspect "$CONTAINER" >/dev/null 2>&1; then
 fi
 
 echo "=== Logs: $CONTAINER (tail=$TAIL) ==="
-# shellcheck disable=SC2086
-docker logs $FOLLOW_FLAG --tail "$TAIL" "$CONTAINER"
+docker logs "${FOLLOW_FLAGS[@]}" --tail "$TAIL" "$CONTAINER"
