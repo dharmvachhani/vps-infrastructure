@@ -37,10 +37,6 @@ services:
     restart: unless-stopped
     security_opt:
       - "no-new-privileges:true"
-    cap_drop:
-      - ALL
-    cap_add:
-      - NET_BIND_SERVICE
     deploy:
       resources:
         limits:
@@ -68,10 +64,6 @@ services:
     restart: unless-stopped
     security_opt:
       - "no-new-privileges:true"
-    cap_drop:
-      - ALL
-    cap_add:
-      - NET_BIND_SERVICE
     deploy:
       resources:
         limits:
@@ -88,7 +80,7 @@ services:
       - "traefik.http.routers.${ENV_NAME}-admin-dashboard.entrypoints=websecure"
       - "traefik.http.routers.${ENV_NAME}-admin-dashboard.tls=true"
       - "traefik.http.routers.${ENV_NAME}-admin-dashboard.tls.certresolver=myresolver"
-      - "traefik.http.routers.${ENV_NAME}-admin-dashboard.middlewares=secure-headers@docker,admin-auth@docker"
+      - "traefik.http.routers.${ENV_NAME}-admin-dashboard.middlewares=secure-headers@docker"
       - "traefik.http.services.${ENV_NAME}-admin-dashboard.loadbalancer.server.port=80"
     networks:
       - server-net
@@ -99,10 +91,6 @@ services:
     restart: unless-stopped
     security_opt:
       - "no-new-privileges:true"
-    cap_drop:
-      - ALL
-    cap_add:
-      - NET_BIND_SERVICE
     deploy:
       resources:
         limits:
