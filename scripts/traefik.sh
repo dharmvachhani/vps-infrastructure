@@ -40,7 +40,7 @@ done
 api_get() {
   local path="$1"
   curl -sf "${TRAEFIK_API}/api/${path}" 2>/dev/null \
-    || { echo "ERROR: Cannot reach Traefik API at ${TRAEFIK_API}" >&2; echo "Is Traefik running? Is port 8080 accessible?" >&2; exit 1; }
+    || { echo "ERROR: Cannot reach Traefik API at ${TRAEFIK_API}" >&2; echo "Is Traefik running? Is port 8080 accessible?" >&2; return 1; }
 }
 
 case "$CMD" in
@@ -50,7 +50,14 @@ case "$CMD" in
     printf '%0.s-' {1..100}; echo
     api_get "http/routers" | python3 -c "
 import json, sys
-routers = json.load(sys.stdin)
+try:
+    routers = json.load(sys.stdin)
+except json.JSONDecodeError as e:
+    print(f'ERROR: Invalid JSON from Traefik API: {e}', file=sys.stderr)
+    sys.exit(1)
+if not isinstance(routers, list):
+    print(f'ERROR: Expected array from API, got: {type(routers).__name__}', file=sys.stderr)
+    sys.exit(1)
 for r in sorted(routers, key=lambda x: x.get('name', '')):
     name   = r.get('name', '?')[:40]
     status = r.get('status', '?')
@@ -66,7 +73,14 @@ for r in sorted(routers, key=lambda x: x.get('name', '')):
     printf '%0.s-' {1..100}; echo
     api_get "http/services" | python3 -c "
 import json, sys
-svcs = json.load(sys.stdin)
+try:
+    svcs = json.load(sys.stdin)
+except json.JSONDecodeError as e:
+    print(f'ERROR: Invalid JSON from Traefik API: {e}', file=sys.stderr)
+    sys.exit(1)
+if not isinstance(svcs, list):
+    print(f'ERROR: Expected array from API, got: {type(svcs).__name__}', file=sys.stderr)
+    sys.exit(1)
 for s in sorted(svcs, key=lambda x: x.get('name', '')):
     name    = s.get('name', '?')[:40]
     stype   = s.get('type', '?')
@@ -82,7 +96,14 @@ for s in sorted(svcs, key=lambda x: x.get('name', '')):
     printf '%0.s-' {1..100}; echo
     api_get "http/middlewares" | python3 -c "
 import json, sys
-mws = json.load(sys.stdin)
+try:
+    mws = json.load(sys.stdin)
+except json.JSONDecodeError as e:
+    print(f'ERROR: Invalid JSON from Traefik API: {e}', file=sys.stderr)
+    sys.exit(1)
+if not isinstance(mws, list):
+    print(f'ERROR: Expected array from API, got: {type(mws).__name__}', file=sys.stderr)
+    sys.exit(1)
 for m in sorted(mws, key=lambda x: x.get('name', '')):
     name   = m.get('name', '?')[:40]
     status = m.get('status', '?')
@@ -96,8 +117,11 @@ for m in sorted(mws, key=lambda x: x.get('name', '')):
     echo "Fetching from Traefik overview..."
     api_get "overview" | python3 -c "
 import json, sys
-data = json.load(sys.stdin)
-# Print raw TLS-related features for inspection
+try:
+    data = json.load(sys.stdin)
+except json.JSONDecodeError as e:
+    print(f'ERROR: Invalid JSON from Traefik API: {e}', file=sys.stderr)
+    sys.exit(1)
 features = data.get('features', {})
 print(json.dumps(features, indent=2))
 print()
