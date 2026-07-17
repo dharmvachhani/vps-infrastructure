@@ -1,0 +1,40 @@
+# ---- Secrets: never commit real credentials ----
+# Real env files (allow the .example templates)
+.env
+*.env
+!.env.example
+!*.env.example
+
+# Traefik / Let's Encrypt ACME store (contains a private account key)
+acme.json
+**/acme.json
+
+# TLS / SSH keys & certificates
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.ppk
+
+# Other credential material
+*secret*
+*credential*
+.htpasswd
+*.kdbx
+
+# ---- OS / editor cruft ----
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# ---- Runtime artifacts ----
+*.log
+*.bak
