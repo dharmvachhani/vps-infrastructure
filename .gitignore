@@ -38,3 +38,5 @@ Thumbs.db
 # ---- Runtime artifacts ----
 *.log
 *.bak
+
+CLAUDE.md
