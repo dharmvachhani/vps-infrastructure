@@ -39,4 +39,9 @@ Thumbs.db
 *.log
 *.bak
 
+# Traefik config generated from traefik.yml.template by deploy_stack.sh
+server-config/traefik.yml
+
 CLAUDE.md
+docs/
+.claude/

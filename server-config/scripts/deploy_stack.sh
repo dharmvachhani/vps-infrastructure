@@ -22,7 +22,7 @@ if [ -f "$TEMPLATE" ]; then
 	else
 		# fallback: simple variable replacement with sed for LETSENCRYPT_EMAIL
 		EMAIL_VAR="${LETSENCRYPT_EMAIL:-}"
-		sed "s|\${LETSENCRYPT_EMAIL:-}|$EMAIL_VAR|g" "$TEMPLATE" > "$GENERATED"
+		sed "s|\${LETSENCRYPT_EMAIL}|$EMAIL_VAR|g" "$TEMPLATE" > "$GENERATED"
 	fi
 	echo "[deploy_stack] Traefik config generated at $GENERATED"
 fi

@@ -1,33 +1,26 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-# -------------------------
-# Docker MySQL Backup Script
-# -------------------------
+# MySQL backup: dumps all databases from the running container.
+# Credentials are read from this directory's .env (never hardcoded).
 
-# Container name
-MYSQL_CONTAINER="mysql"
+SVC_DIR="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=../backup-common.sh
+source "$SVC_DIR/../backup-common.sh"
 
-# Backup directory on host
-BACKUP_DIR="/opt/backups/mysql"
-mkdir -p "$BACKUP_DIR"
+# shellcheck disable=SC1091
+[ -f "$SVC_DIR/.env" ] && { set -a; . "$SVC_DIR/.env"; set +a; }
+: "${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD not set (create $SVC_DIR/.env from .env.example)}"
 
-# Date format for backup file
-DATE=$(date +"%Y%m%d_%H%M%S")
-BACKUP_FILE="$BACKUP_DIR/mysql_backup_$DATE.sql"
+CONTAINER="mysql"
+dir="$(bk_dir mysql)"
+outfile="$dir/mysql_$(bk_stamp).sql.gz"
 
-# Run mysqldump inside container
-echo "Starting backup from container $MYSQL_CONTAINER..."
-docker exec $MYSQL_CONTAINER sh -c "exec mysqldump --all-databases -uroot -p'super_secure_root_password'" > "$BACKUP_FILE"
+bk_require_container "$CONTAINER"
 
-if [ $? -eq 0 ]; then
-  echo "Backup completed successfully: $BACKUP_FILE"
-else
-  echo "Backup failed!"
-  exit 1
-fi
+echo "[backup:mysql] Dumping all databases -> $outfile"
+docker exec "$CONTAINER" sh -c \
+  "exec mysqldump --all-databases --single-transaction --quick -uroot -p'$MYSQL_ROOT_PASSWORD'" \
+  | gzip > "$outfile"
 
-# Optional: keep last 7 backups
-echo "Pruning old backups..."
-ls -1t $BACKUP_DIR/mysql_backup_*.sql | tail -n +8 | xargs -r rm --
-
-echo "Done."
+bk_finalize mysql "$dir" "$outfile"

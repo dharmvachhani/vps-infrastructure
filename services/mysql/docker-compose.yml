@@ -20,6 +20,21 @@ services:
     ports:
       - "127.0.0.1:3306:3306"
 
+    healthcheck:
+      # Pass the password via MYSQL_PWD (env) instead of -p on the command line,
+      # so it does not show up in the container's process list.
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h127.0.0.1 -uroot --silent"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
+
 volumes:
   mysql_data:
 

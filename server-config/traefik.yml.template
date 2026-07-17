@@ -1,0 +1,40 @@
+# Traefik static configuration.
+# This is a TEMPLATE: deploy_stack.sh renders it through envsubst into
+# traefik.yml (gitignored). Do not edit the generated traefik.yml directly.
+log:
+  level: INFO
+
+entryPoints:
+  web:
+    address: ":80"
+    # Redirect all plain HTTP to HTTPS
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+  websecure:
+    address: ":443"
+  traefik:
+    address: ":8080"
+
+providers:
+  docker:
+    endpoint: "unix:///var/run/docker.sock"
+    watch: true
+    exposedByDefault: false
+
+api:
+  dashboard: true
+
+# Health endpoint used by the container healthcheck (`traefik healthcheck --ping`).
+ping:
+  entryPoint: traefik
+
+certificatesResolvers:
+  myresolver:
+    acme:
+      email: "${LETSENCRYPT_EMAIL}"
+      storage: "/acme.json"
+      httpChallenge:
+        entryPoint: web

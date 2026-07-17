@@ -32,10 +32,10 @@ ACME_FILE="$ROOT_DIR/acme.json"
 touch "$ACME_FILE"
 chmod 600 "$ACME_FILE"
 
-# Traefik config must exist
-TRAefIK_FILE="$ROOT_DIR/traefik.yml"
-if [ ! -f "$TRAefIK_FILE" ]; then
-    echo "[ERROR] traefik.yml missing"
+# Traefik config template must exist (deploy_stack.sh renders it to traefik.yml)
+TRAEFIK_TEMPLATE="$ROOT_DIR/traefik.yml.template"
+if [ ! -f "$TRAEFIK_TEMPLATE" ]; then
+    echo "[ERROR] traefik.yml.template missing"
     exit 1
 fi
 
@@ -63,6 +63,9 @@ fi
 
 echo "-> Configuring firewall (UFW)"
 "$ROOT_DIR"/scripts/configure_firewall.sh
+
+echo "-> Hardening host (fail2ban + automatic security updates)"
+"$ROOT_DIR"/scripts/harden_host.sh
 
 echo "-> Deploying all services via single docker compose run"
 "$ROOT_DIR"/scripts/deploy_stack.sh

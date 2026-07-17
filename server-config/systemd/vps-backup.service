@@ -1,0 +1,13 @@
+[Unit]
+Description=VPS service backups (mysql, redis, rabbitmq)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# __REPO_ROOT__ is replaced by install-backups.sh with the real repo path.
+ExecStart=/usr/bin/env bash __REPO_ROOT__/services/run-all-backups.sh
+# Backup tuning (override here or leave defaults from backup-common.sh):
+# Environment=RETENTION=7
+# Environment=BACKUP_ROOT=/opt/backups
+# Environment=OFFSITE_TARGET=user@host:/backups

@@ -1,0 +1,77 @@
+name: Deploy
+
+# Push-to-deploy for app/service stacks.
+#
+# On push to main, figures out which stack directories changed and, for each,
+# SSHes to the VPS and runs `docker compose pull && up -d`. Can also be run
+# manually against a specific path.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   SSH_HOST      VPS hostname or IP
+#   SSH_USER      SSH user (must be in the docker group)
+#   SSH_KEY       private key (PEM) authorized on the VPS
+#   DEPLOY_PATH   repo path on the VPS, e.g. /opt
+# Optional:
+#   SSH_PORT      SSH port (default 22)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "services/**"
+  workflow_dispatch:
+    inputs:
+      path:
+        description: "Stack dir to deploy, relative to repo root (e.g. apps/example/prod)"
+        required: true
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Determine changed stacks
+        id: stacks
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "dirs=${{ github.event.inputs.path }}" >> "$GITHUB_OUTPUT"
+          else
+            # Directories containing a docker-compose.yml that changed in this push.
+            dirs=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }} \
+              | grep -E '^(apps|services)/' \
+              | xargs -r -n1 dirname \
+              | sort -u \
+              | while read -r d; do [ -f "$d/docker-compose.yml" ] && echo "$d"; done \
+              | tr '\n' ' ')
+            echo "dirs=$dirs" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Will deploy: $(cat "$GITHUB_OUTPUT")"
+
+      - name: Deploy over SSH
+        if: steps.stacks.outputs.dirs != ''
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DIRS: ${{ steps.stacks.outputs.dirs }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+          for dir in $DIRS; do
+            echo "==== Deploying $dir ===="
+            ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+              "cd '$DEPLOY_PATH/$dir' && docker compose pull && docker compose up -d --remove-orphans"
+          done

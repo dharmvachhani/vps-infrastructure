@@ -3,20 +3,50 @@ services:
     image: traefik:latest
     container_name: traefik
     restart: unless-stopped
-    command: --log.level=INFO
     ports:
       - "80:80"
       - "443:443"
+      # Local-only fallback to the dashboard entrypoint (also exposed via Traefik below)
       - "127.0.0.1:8080:8080"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./traefik.yml:/etc/traefik/traefik.yml:ro
       - ./acme.json:/acme.json
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.50"
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.traefik.rule=PathPrefix(`/dashboard`) || PathPrefix(`/api`)"
-      - "traefik.http.routers.traefik.entrypoints=traefik"
+      # ---- Shared dashboard protection middlewares (defined once here) ----
+      # Basic auth. DASHBOARD_AUTH is an htpasswd hash: htpasswd -nbB admin 'password'
+      # (escape every $ as $$ when placing it in the .env file).
+      - "traefik.http.middlewares.dashboard-auth.basicauth.users=${DASHBOARD_AUTH}"
+      # IP allow-list: only these CIDRs may reach any dashboard. Set TRUSTED_IPS
+      # to your own IP(s) to actually restrict; 0.0.0.0/0 allows all.
+      - "traefik.http.middlewares.dashboard-ipallow.ipallowlist.sourcerange=${TRUSTED_IPS}"
+      # Rate limit to blunt brute-force against basic auth.
+      - "traefik.http.middlewares.dashboard-ratelimit.ratelimit.average=20"
+      - "traefik.http.middlewares.dashboard-ratelimit.ratelimit.burst=40"
+      # HSTS / security headers for dashboards.
+      - "traefik.http.middlewares.dashboard-headers.headers.stsseconds=31536000"
+      - "traefik.http.middlewares.dashboard-headers.headers.stsincludesubdomains=true"
+      - "traefik.http.middlewares.dashboard-headers.headers.framedeny=true"
+      - "traefik.http.middlewares.dashboard-headers.headers.contenttypenosniff=true"
+      # Traefik dashboard/API, secured behind TLS + IP allow-list + rate limit + auth.
+      - "traefik.http.routers.traefik.rule=Host(`${TRAEFIK_DASHBOARD_HOST}`)"
+      - "traefik.http.routers.traefik.entrypoints=websecure"
+      - "traefik.http.routers.traefik.tls=true"
+      - "traefik.http.routers.traefik.tls.certresolver=myresolver"
       - "traefik.http.routers.traefik.service=api@internal"
+      - "traefik.http.routers.traefik.middlewares=dashboard-ipallow,dashboard-ratelimit,dashboard-headers,dashboard-auth"
     networks:
       - server-net
 
@@ -24,22 +54,44 @@ services:
     image: portainer/portainer-ce:latest
     container_name: portainer
     restart: unless-stopped
+    # Local-only, NOT routed through Traefik. Portainer has RW access to the
+    # Docker socket (= root on host), so it is never exposed to the internet.
+    # Reach it via an SSH tunnel:
+    #   ssh -L 9000:127.0.0.1:9000 user@server-ip
+    #   then open http://localhost:9000
     ports:
-      - "9000:9000"
+      - "127.0.0.1:9000:9000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - portainer_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:9000/api/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.50"
+    labels:
+      - "traefik.enable=false"
     networks:
       - server-net
-      
+
   newrelic-infra:
     image: newrelic/infrastructure:latest
     container_name: newrelic-infra
     restart: unless-stopped
-    privileged: true
+    # Not privileged: the agent runs unprivileged with just the capability it
+    # needs to read other processes for host/process metrics. Drop pid:host too
+    # if you don't need per-process metrics for an even smaller surface.
     pid: host
     cap_add:
       - SYS_PTRACE
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - /:/host:ro
       - /var/run/docker.sock:/var/run/docker.sock
@@ -51,13 +103,18 @@ services:
       - NRIA_ENABLE_PROCESS_METRICS=true
       - NRIA_ENABLE_CONTAINER_METRICS=true
       - NRIA_LOG_LEVEL=info
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.50"
     networks:
       - server-net
 
 volumes:
   portainer_data:
   newrelic-infra:
-  
+
 networks:
   server-net:
     external: true
