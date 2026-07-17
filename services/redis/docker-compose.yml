@@ -1,0 +1,26 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD}
+      --appendonly yes
+
+    volumes:
+      - redis_data:/data
+
+    networks:
+      - server-net
+
+    ports:
+      - "127.0.0.1:6379:6379"
+
+volumes:
+  redis_data:
+
+networks:
+  server-net:
+    external: true
