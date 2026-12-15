@@ -1,20 +1,13 @@
 # App template. Do not run this directly — it is copied and rendered by
 # server-config/scripts/new-app.sh into apps/<name>/<env>/.
-# Placeholders {{APP}} {{ENV}} {{HOST}} {{PORT}} are replaced at scaffold time;
-# ${ENV_NAME} is a runtime variable resolved from the generated .env.
+# Placeholders {{APP}} {{ENV}} {{HOST}} {{PORT}} are replaced at scaffold time.
 services:
   {{APP}}:
-    image: registry/{{APP}}:latest
-    container_name: ${ENV_NAME}-{{APP}}
+    image: ${APP_IMAGE:?Set APP_IMAGE in .env}
+    container_name: {{ENV}}-{{APP}}
     env_file:
       - .env
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:{{PORT}}/"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
     deploy:
       resources:
         limits:
@@ -22,11 +15,11 @@ services:
           cpus: "0.50"
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.${ENV_NAME}-{{APP}}.rule=Host(`{{HOST}}`)"
-      - "traefik.http.routers.${ENV_NAME}-{{APP}}.entrypoints=websecure"
-      - "traefik.http.routers.${ENV_NAME}-{{APP}}.tls=true"
-      - "traefik.http.routers.${ENV_NAME}-{{APP}}.tls.certresolver=myresolver"
-      - "traefik.http.services.${ENV_NAME}-{{APP}}.loadbalancer.server.port={{PORT}}"
+      - "traefik.http.routers.{{ENV}}-{{APP}}.rule=Host(`{{HOST}}`)"
+      - "traefik.http.routers.{{ENV}}-{{APP}}.entrypoints=websecure"
+      - "traefik.http.routers.{{ENV}}-{{APP}}.tls=true"
+      - "traefik.http.routers.{{ENV}}-{{APP}}.tls.certresolver=myresolver"
+      - "traefik.http.services.{{ENV}}-{{APP}}.loadbalancer.server.port={{PORT}}"
     networks:
       - server-net
 

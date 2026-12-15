@@ -1,205 +1,178 @@
-# VPS Infrastructure
+# VPS Infrastructure: Self-Hosted Docker Stack with Automated Server Setup
 
-A reusable single-VPS platform: clone to `/opt`, run setup, and get apps live
-behind Traefik with automatic HTTPS, shared backing services (MySQL, Redis,
-RabbitMQ), secured dashboards (Traefik, Portainer, RabbitMQ), monitoring, backups,
-and push-to-deploy.
+A reusable Docker Compose toolkit for VPS hosting and self-hosting. Bootstrap a
+Linux server, route applications through Traefik with HTTPS, run shared services,
+and automate backups and deployments.
 
----
+## What this repository provides
 
-## Prerequisites
+- Automated Ubuntu/Debian VPS setup, Docker installation, firewall rules, and
+  basic host hardening.
+- A Traefik reverse proxy with automatic HTTPS through Let's Encrypt.
+- Reusable application and shared-service Docker Compose examples.
+- MySQL, Redis, and RabbitMQ examples with environment-based credentials.
+- Optional host and container monitoring through the included New Relic
+  infrastructure agent.
+- Scheduled database backups with optional offsite synchronization.
+- An optional GitHub Actions workflow for deploying changed stacks over SSH.
 
-- A fresh Debian/Ubuntu VPS with root (or `sudo`) access.
-- A domain you control, so you can create DNS records for the services.
-- A GitHub access token (`GITHUB_TOKEN`) if this repo is private, and a GHCR
-  token if you pull private images.
-- Ports **80** and **443** reachable from the internet (required for Let's
-  Encrypt to issue certificates).
+## Architecture
 
----
+```mermaid
+flowchart LR
+    Internet -->|80/443| Proxy[Traefik reverse proxy]
+    Proxy --> Apps[Application containers]
+    Proxy --> Dashboards[Protected service dashboards]
+    Apps --> Services[MySQL / Redis / RabbitMQ]
+    Host[VPS host] --> Proxy
+    Host --> Backups[Scheduled backups]
+    CI[GitHub Actions] -->|SSH deploy| Host
+```
 
-## Setup
+Applications and shared services join the external `server-net` Docker network.
+Only Traefik publishes public web ports. Database ports in the examples bind to
+loopback on the VPS.
 
-Follow these steps in order. TLS depends on DNS resolving **before** you run
-setup, so step 1 comes first.
+## Quick start: Docker Compose VPS setup
 
-### Step 1 — Create DNS records
+### Requirements
 
-Point the hostnames you plan to use at the VPS's public IP (A records):
+- A fresh, supported Ubuntu or Debian VPS with root or `sudo` access.
+- A domain you control, with DNS records pointing at the server.
+- Inbound TCP ports 80 and 443 for HTTP and HTTPS.
+- An SSH client and Git on your local machine.
 
-| Record | Example | Purpose |
-|--------|---------|---------|
-| Traefik dashboard | `traefik.example.com` | Traefik UI |
-| RabbitMQ | `rabbitmq.example.com` | RabbitMQ management UI (only if you run it) |
-| Each app | `api.example.com`, … | one per app you deploy |
-
-> Portainer is **not** exposed publicly (it has root-equivalent access to the
-> Docker socket) — reach it via an SSH tunnel instead, so it needs no DNS record.
-
-Wait until they resolve (`dig +short traefik.example.com`) before continuing —
-Let's Encrypt validates over HTTP against these names.
-
-### Step 2 — Log in and clone to `/opt`
+### 1. Clone the repository
 
 ```bash
 ssh user@server-ip
 cd /opt
-# /opt must be empty before cloning
-git clone https://<GITHUB_TOKEN>@github.com/dharmvachhani/vps-infrastructure.git .
+git clone https://github.com/dharmvachhani/vps-infrastructure.git
+cd vps-infrastructure/server-config
 ```
 
-### Step 3 — Configure the core stack
+### 2. Configure the VPS stack
 
 ```bash
-cd /opt/server-config
 cp .env.example .env
 ```
 
-Edit `.env`:
+Set `LETSENCRYPT_EMAIL`, `TRAEFIK_DASHBOARD_HOST`, and a strong
+`DASHBOARD_AUTH` value in `.env`. Generate the basic-auth hash with
+`htpasswd -nbB admin` and double each `$` in the resulting hash when placing it
+in the Compose environment file. Set `TRUSTED_IPS` to the CIDR ranges allowed
+to access dashboards before exposing the server; the example default allows
+all IPv4 addresses and relies on authentication.
 
-| Variable | Required | Notes |
-|----------|----------|-------|
-| `LETSENCRYPT_EMAIL` | yes | Email for Let's Encrypt registration. |
-| `TRAEFIK_DASHBOARD_HOST` | yes | Hostname from step 1. |
-| `DASHBOARD_AUTH` | yes | Basic-auth for the exposed dashboards (see below). |
-| `TRUSTED_IPS` | recommended | CIDR allow-list for exposed dashboards. Set to your own IP(s), e.g. `203.0.113.5/32`. Defaults to `0.0.0.0/0` (open; auth + rate-limit still apply). |
-| `NEW_RELIC_LICENSE_KEY` | no | Leave blank to disable metrics. |
-
-Generate the dashboard credentials:
+Create DNS A records for the dashboard hostname and each application hostname,
+then run setup:
 
 ```bash
-htpasswd -nbB admin 'your-strong-password'
-# If htpasswd is missing:  sudo apt-get install -y apache2-utils
-```
-
-Paste the output into `DASHBOARD_AUTH`, **doubling every `$`** (Compose treats a
-single `$` as interpolation):
-
-```dotenv
-DASHBOARD_AUTH=admin:$$2y$$05$$abcdefghijklmnopqrstuv....
-```
-
-### Step 4 — Run the bootstrap
-
-```bash
-cd /opt/server-config
 sudo bash setup.sh
 ```
 
-This updates the system, installs Docker + Compose, configures the UFW firewall
-(ports from `ufw.conf`, plus `ufw-docker` so Docker-published ports also obey
-UFW), hardens the host (**fail2ban** for SSH brute-force + **unattended-upgrades**
-for automatic security patches), renders `traefik.yml` from `traefik.yml.template`,
-creates the `server-net` network, and brings up **Traefik + Portainer + New
-Relic**. HTTP is redirected to HTTPS automatically, and all dashboards sit behind
-an IP allow-list + rate limit + basic auth.
+The setup script installs Docker, configures the firewall, applies basic host
+hardening, creates `server-net`, and starts Traefik, local-only Portainer, and
+the optional New Relic infrastructure agent. Set `NEW_RELIC_LICENSE_KEY` in
+`.env` to enable monitoring. Review the scripts before running them on a
+server: bootstrap changes system packages, firewall rules, and service
+configuration.
 
-Verify:
+### 3. Deploy an application
+
+Scaffold an application directory from the reusable template:
 
 ```bash
-docker ps                          # traefik, portainer, newrelic-infra running
-docker logs traefik | grep -i acme # certificate activity, no persistent errors
+cd /opt/vps-infrastructure
+./server-config/scripts/new-app.sh web dev web.example.com 80
 ```
 
-### Step 5 — Access the dashboards
-
-- **Traefik** — `https://<TRAEFIK_DASHBOARD_HOST>/dashboard/` (HTTPS + basic auth).
-- **Portainer** — open an SSH tunnel, then browse locally:
-  ```bash
-  ssh -L 9000:127.0.0.1:9000 user@server-ip
-  # then open http://localhost:9000 and set the admin user on first visit
-  ```
-
-> First-time certificate issuance can take a minute. If you see a browser TLS
-> warning, wait and reload; check `docker logs traefik` if it persists.
-
-### Step 6 — Authenticate to GHCR (only for private images)
+Update the generated `.env` with the image and variables required by your
+application, then start the stack:
 
 ```bash
-echo <GHCR_TOKEN> | docker login ghcr.io -u dharmvachhani --password-stdin
-```
-
-The core platform is now running. Deploy services and apps as needed below.
-
----
-
-## Deploy shared services
-
-Each lives under `services/<name>/`. The core stack (step 4) must be up first so
-`server-net` exists. Copy the env template, set credentials, then start:
-
-```bash
-cd /opt/services/mysql    && cp .env.example .env && docker compose up -d
-cd /opt/services/redis    && cp .env.example .env && docker compose up -d
-cd /opt/services/rabbitmq && cp .env.example .env && docker compose up -d
-```
-
-- MySQL and Redis bind to `127.0.0.1` only (reached over `server-net`).
-- RabbitMQ's AMQP port is local-only; its management UI is served via Traefik at
-  `RABBITMQ_HOST` behind the shared dashboard auth — set `RABBITMQ_HOST` in its
-  `.env` and add the DNS record.
-
-## Deploy an application
-
-Scaffold from the template instead of copying by hand:
-
-```bash
-cd /opt
-./server-config/scripts/new-app.sh <name> <env> <host> [container-port]
-# e.g.
-./server-config/scripts/new-app.sh core-backend prod api.example.com 3000
-```
-
-This creates `apps/<name>/<env>/` with a `docker-compose.yml` (correct Traefik
-labels + TLS via `myresolver`), a `.env.example`, and a starter `.env`. Then:
-
-```bash
-cd apps/core-backend/prod
-# edit .env: image tag, app secrets
+cd apps/web/dev
 docker compose up -d
 ```
 
-Add the app's DNS record (step 1). See `apps/example/prod/` for a multi-service
-reference.
+The generated Compose file uses `APP_IMAGE` from `.env`. Use a trusted image and
+prefer a fixed version tag or digest over a moving tag. The included
+[`apps/example/demo/`](apps/example/demo/) stack demonstrates several public
+sample images and Traefik routes; replace its hostnames and images before use.
 
-## Backups
+### 4. Start optional shared services
 
-Per-service scripts write timestamped, compressed dumps to `/opt/backups/<service>/`,
-keep the newest `RETENTION` (default 7), and can sync offsite. Install the nightly
-schedule:
+Copy each service's environment template, set unique strong passwords, and
+start only the services you need:
 
 ```bash
-sudo /opt/server-config/scripts/install-backups.sh
+cd /opt/vps-infrastructure/services/mysql
+cp .env.example .env
+docker compose up -d
 ```
 
-- Run once on demand: `sudo systemctl start vps-backup.service`
-- Follow logs: `journalctl -u vps-backup.service -f`
-- Tune `RETENTION` / `BACKUP_ROOT` / `OFFSITE_TARGET` in the systemd service unit
-  (`/etc/systemd/system/vps-backup.service`).
-- Restore steps: [services/restore.md](services/restore.md).
+Repeat for `services/redis` and `services/rabbitmq`. Database ports are bound
+to `127.0.0.1`; connect from other containers over `server-net`. RabbitMQ's
+management UI is routed through Traefik and should have a DNS record and
+restricted dashboard access.
 
-## Deploy automation (CI/CD)
+### 5. Configure backups
 
-`.github/workflows/deploy.yml` deploys changed `apps/**` and `services/**` stacks
-over SSH on push to `main` (or manually via workflow dispatch). Add these
-repository secrets (Settings → Secrets and variables → Actions):
+Install the included nightly systemd timer:
+
+```bash
+sudo /opt/vps-infrastructure/server-config/scripts/install-backups.sh
+```
+
+Backups are written to `/opt/backups` by default. See
+[`services/restore.md`](services/restore.md) for restore steps and configure
+offsite storage for disaster recovery.
+
+## Automated deployments with GitHub Actions
+
+The optional [deployment workflow](.github/workflows/deploy.yml) deploys
+changed application and service stacks after pushes to `main`. It can also
+deploy one stack manually, but only when run from `main`.
+
+Configure these Actions secrets:
 
 | Secret | Purpose |
-|--------|---------|
-| `SSH_HOST` | VPS hostname or IP |
-| `SSH_USER` | SSH user (must be in the `docker` group) |
-| `SSH_KEY` | private key authorized on the VPS |
-| `DEPLOY_PATH` | repo path on the VPS, e.g. `/opt` |
-| `SSH_PORT` | optional, defaults to `22` |
+| --- | --- |
+| `SSH_HOST` | VPS hostname or IP address |
+| `SSH_USER` | SSH account with permission to run Docker |
+| `SSH_KEY` | Private key authorized for that account |
+| `SSH_KNOWN_HOSTS` | Verified host-key lines for the VPS |
+| `DEPLOY_PATH` | Absolute repository path on the VPS, such as `/opt/vps-infrastructure` |
+| `SSH_PORT` | Optional SSH port; defaults to `22` |
 
----
+Obtain the server host key through a trusted channel and verify its fingerprint
+before saving it as `SSH_KNOWN_HOSTS`. Do not trust an unverified key collected
+by the CI runner. Configure branch protection and, if desired, required
+reviewers for the `production` GitHub Actions environment before enabling
+deployment secrets.
 
 ## Repository layout
 
+```text
+server-config/     VPS bootstrap, Traefik stack, and systemd backup timer
+apps/              Application Compose template and example
+services/          Shared service examples and backup tooling
+.github/workflows/ Optional GitHub Actions deployment workflow
 ```
-server-config/     Core stack + bootstrap scripts (setup.sh, scripts/, systemd/)
-  traefik.yml.template   Rendered to traefik.yml at deploy time (never edit the output)
-services/          Shared backing services (mysql, redis, rabbitmq) + backup tooling
-apps/              Application stacks; _template/ is the source for new-app.sh
-.github/workflows/ CI/CD
-```
+
+## Security notes
+
+- Treat every `.env` file as secret material; commit only `.env.example` files.
+- The Docker socket grants host-level control. Keep the proxy's socket mount
+  read-only and do not expose management interfaces publicly without strong
+  access controls.
+- Review image provenance, pin image versions or digests, and update them
+  deliberately.
+- Restrict dashboard access with `TRUSTED_IPS` and strong authentication.
+- Test restores and keep at least one backup copy off the VPS.
+- See [`SECURITY.md`](SECURITY.md) for reporting security issues.
+
+## Contributing
+
+Bug reports and improvements are welcome. See [`CONTRIBUTING.md`](CONTRIBUTING.md)
+for local validation and pull request guidance.

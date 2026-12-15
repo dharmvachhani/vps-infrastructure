@@ -1,0 +1,49 @@
+services:
+  api:
+    image: ${API_IMAGE:?Set API_IMAGE in .env}
+    container_name: ${ENV_NAME}-api
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.${ENV_NAME}-api.rule=Host(`api.example.com`)"
+      - "traefik.http.routers.${ENV_NAME}-api.entrypoints=websecure"
+      - "traefik.http.routers.${ENV_NAME}-api.tls=true"
+      - "traefik.http.routers.${ENV_NAME}-api.tls.certresolver=myresolver"
+      - "traefik.http.services.${ENV_NAME}-api.loadbalancer.server.port=80"
+    networks:
+      - server-net
+
+  web:
+    image: ${WEB_IMAGE:?Set WEB_IMAGE in .env}
+    container_name: ${ENV_NAME}-web
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.${ENV_NAME}-web.rule=Host(`www.example.com`)"
+      - "traefik.http.routers.${ENV_NAME}-web.entrypoints=websecure"
+      - "traefik.http.routers.${ENV_NAME}-web.tls=true"
+      - "traefik.http.routers.${ENV_NAME}-web.tls.certresolver=myresolver"
+      - "traefik.http.services.${ENV_NAME}-web.loadbalancer.server.port=80"
+    networks:
+      - server-net
+
+  admin:
+    image: ${ADMIN_IMAGE:?Set ADMIN_IMAGE in .env}
+    container_name: ${ENV_NAME}-admin
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.${ENV_NAME}-admin.rule=Host(`admin.example.com`)"
+      - "traefik.http.routers.${ENV_NAME}-admin.entrypoints=websecure"
+      - "traefik.http.routers.${ENV_NAME}-admin.tls=true"
+      - "traefik.http.routers.${ENV_NAME}-admin.tls.certresolver=myresolver"
+      - "traefik.http.services.${ENV_NAME}-admin.loadbalancer.server.port=80"
+    networks:
+      - server-net
+
+networks:
+  server-net:
+    external: true

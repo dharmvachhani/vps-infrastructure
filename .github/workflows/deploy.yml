@@ -1,19 +1,5 @@
 name: Deploy
 
-# Push-to-deploy for app/service stacks.
-#
-# On push to main, figures out which stack directories changed and, for each,
-# SSHes to the VPS and runs `docker compose pull && up -d`. Can also be run
-# manually against a specific path.
-#
-# Required repository secrets (Settings -> Secrets and variables -> Actions):
-#   SSH_HOST      VPS hostname or IP
-#   SSH_USER      SSH user (must be in the docker group)
-#   SSH_KEY       private key (PEM) authorized on the VPS
-#   DEPLOY_PATH   repo path on the VPS, e.g. /opt
-# Optional:
-#   SSH_PORT      SSH port (default 22)
-
 on:
   push:
     branches: [main]
@@ -23,8 +9,12 @@ on:
   workflow_dispatch:
     inputs:
       path:
-        description: "Stack dir to deploy, relative to repo root (e.g. apps/example/prod)"
+        description: "Stack directory to deploy (e.g. apps/example/demo)"
         required: true
+        type: string
+
+permissions:
+  contents: read
 
 concurrency:
   group: deploy-${{ github.ref }}
@@ -32,28 +22,51 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
       - name: Determine changed stacks
         id: stacks
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_PATH: ${{ inputs.path }}
+          BEFORE_SHA: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+        shell: bash
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "dirs=${{ github.event.inputs.path }}" >> "$GITHUB_OUTPUT"
-          else
-            # Directories containing a docker-compose.yml that changed in this push.
-            dirs=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }} \
-              | grep -E '^(apps|services)/' \
-              | xargs -r -n1 dirname \
-              | sort -u \
-              | while read -r d; do [ -f "$d/docker-compose.yml" ] && echo "$d"; done \
-              | tr '\n' ' ')
-            echo "dirs=$dirs" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            dir="$INPUT_PATH"
+            if [[ ! "$dir" =~ ^(apps|services)/[A-Za-z0-9._/-]+$ ]] ||
+               [[ "/$dir/" == *"/../"* ]] ||
+               [[ ! -f "$dir/docker-compose.yml" ]]; then
+              echo "::error::Input must name an existing apps/ or services/ stack directory."
+              exit 1
+            fi
+            printf 'dirs=%s\n' "$dir" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
-          echo "Will deploy: $(cat "$GITHUB_OUTPUT")"
+
+          dirs=()
+          while IFS= read -r changed_file; do
+            dir="${changed_file%/*}"
+            if [[ "$dir" =~ ^(apps|services)/[A-Za-z0-9._/-]+$ ]] &&
+               [[ "/$dir/" != *"/../"* ]] &&
+               [[ -f "$dir/docker-compose.yml" ]]; then
+              dirs+=("$dir")
+            fi
+          done < <(git diff --name-only "$BEFORE_SHA" "$CURRENT_SHA" -- apps services)
+
+          if ((${#dirs[@]})); then
+            mapfile -t unique_dirs < <(printf '%s\n' "${dirs[@]}" | sort -u)
+            printf 'dirs=%s\n' "${unique_dirs[*]}" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Deploy over SSH
         if: steps.stacks.outputs.dirs != ''
@@ -61,17 +74,59 @@ jobs:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
           DIRS: ${{ steps.stacks.outputs.dirs }}
+        shell: bash
         run: |
           set -euo pipefail
-          mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+          [[ "$SSH_HOST" =~ ^[A-Za-z0-9.:-]+$ ]] || {
+            echo "::error::SSH_HOST must be a hostname or IP address."
+            exit 1
+          }
+          [[ "$SSH_USER" =~ ^[a-zA-Z_][a-zA-Z0-9_-]*\$?$ ]] || {
+            echo "::error::SSH_USER contains unsupported characters."
+            exit 1
+          }
+          [[ "$SSH_PORT" =~ ^[0-9]{1,5}$ ]] &&
+            ((10#$SSH_PORT >= 1 && 10#$SSH_PORT <= 65535)) || {
+              echo "::error::SSH_PORT must be between 1 and 65535."
+              exit 1
+            }
+          [[ "$DEPLOY_PATH" =~ ^/[A-Za-z0-9._/-]+$ ]] &&
+            [[ "/$DEPLOY_PATH/" != *"/../"* ]] || {
+              echo "::error::DEPLOY_PATH must be an absolute path without parent-directory segments."
+              exit 1
+            }
+          [[ -n "$SSH_KEY" && -n "$SSH_KNOWN_HOSTS" ]] || {
+            echo "::error::SSH_KEY and SSH_KNOWN_HOSTS secrets are required."
+            exit 1
+          }
+
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/deploy_key"
+          chmod 600 "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
 
           for dir in $DIRS; do
+            [[ "$dir" =~ ^(apps|services)/[A-Za-z0-9._/-]+$ ]] &&
+              [[ "/$dir/" != *"/../"* ]] || {
+                echo "::error::Refusing invalid stack directory."
+                exit 1
+              }
+            remote_path="$DEPLOY_PATH/$dir"
+            printf -v quoted_path '%q' "$remote_path"
             echo "==== Deploying $dir ===="
-            ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
-              "cd '$DEPLOY_PATH/$dir' && docker compose pull && docker compose up -d --remove-orphans"
+            ssh \
+              -i "$HOME/.ssh/deploy_key" \
+              -p "$SSH_PORT" \
+              -o BatchMode=yes \
+              -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+              "$SSH_USER@$SSH_HOST" \
+              "cd -- $quoted_path && docker compose pull && docker compose up -d --remove-orphans"
           done
